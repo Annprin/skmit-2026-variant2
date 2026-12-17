@@ -15,6 +15,13 @@
 #include <sched.h>
 #include <unistd.h>
 #endif
+#ifdef USE_MPI
+#define OMPI_SKIP_MPICXX 1
+#include <mpi.h>
+#endif
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 struct Point { double x, y; };
 
@@ -112,8 +119,33 @@ Options parse(int argc, char **argv) {
 // interface unknowns have a unique owner. Counts differ by at most one.
 struct Domain {
     int rank=0, size=1, px=1, py=1, cx=0, cy=0, i0=1, j0=1, nx=0, ny=0;
+#ifdef USE_MPI
+    MPI_Comm comm=MPI_COMM_NULL;
+    int left=MPI_PROC_NULL, right=MPI_PROC_NULL, down=MPI_PROC_NULL, up=MPI_PROC_NULL;
+#endif
     std::vector<double> send_down, send_up, recv_down, recv_up;
     Domain(int m, int n) {
+#ifdef USE_MPI
+        MPI_Comm_size(MPI_COMM_WORLD, &size);
+        double best=std::numeric_limits<double>::infinity();
+        for (int x=1; x<=size; ++x) if (size%x==0) {
+            int y=size/x;
+            if (x>=m || y>=n) continue;
+            double xmin=m/x+1, xmax=(m+x-1)/x+1;
+            double ymin=n/y+1, ymax=(n+y-1)/y+1;
+            if (xmin/ymax<0.5 || xmax/ymin>2.0) continue;
+            double score=std::abs(std::log((double(m)/x)/(double(n)/y)));
+            if (score<best) { best=score; px=x; py=y; }
+        }
+        if (!std::isfinite(best)) throw std::runtime_error("No domain partition meets aspect ratio [1/2,2]");
+        int dims[2]={px,py}, periods[2]={0,0}, coords[2];
+        MPI_Cart_create(MPI_COMM_WORLD, 2, dims, periods, 0, &comm);
+        MPI_Comm_rank(comm,&rank);
+        MPI_Cart_coords(comm,rank,2,coords);
+        cx=coords[0]; cy=coords[1];
+        MPI_Cart_shift(comm,0,1,&left,&right);
+        MPI_Cart_shift(comm,1,1,&down,&up);
+#endif
         int xb=cx*(m/px)+std::min(cx,m%px), xe=xb+m/px+(cx<m%px);
         int yb=cy*(n/py)+std::min(cy,n%py), ye=yb+n/py+(cy<n%py);
         i0=std::max(1,xb); j0=std::max(1,yb);
@@ -123,15 +155,44 @@ struct Domain {
     size_t at(int i,int j) const { return size_t(i)*(ny+2)+j; }
     size_t storage() const { return size_t(nx+2)*(ny+2); }
     void sum(double *v,int count) const {
+#ifdef USE_MPI
+        MPI_Allreduce(MPI_IN_PLACE,v,count,MPI_DOUBLE,MPI_SUM,comm);
+#else
         (void)v; (void)count;
+#endif
     }
     double maximum(double v) const {
+#ifdef USE_MPI
+        MPI_Allreduce(MPI_IN_PLACE,&v,1,MPI_DOUBLE,MPI_MAX,comm);
+#endif
         return v;
     }
     void barrier() const {
+#ifdef USE_MPI
+        MPI_Barrier(comm);
+#endif
     }
     void exchange(std::vector<double> &v) {
+#ifdef USE_MPI
+        if (size==1) return;
+        MPI_Sendrecv(&v[at(1,1)],ny,MPI_DOUBLE,left,10,
+                     &v[at(nx+1,1)],ny,MPI_DOUBLE,right,10,comm,MPI_STATUS_IGNORE);
+        MPI_Sendrecv(&v[at(nx,1)],ny,MPI_DOUBLE,right,11,
+                     &v[at(0,1)],ny,MPI_DOUBLE,left,11,comm,MPI_STATUS_IGNORE);
+        for (int i=1;i<=nx;++i) {
+            send_down[i-1]=v[at(i,1)]; send_up[i-1]=v[at(i,ny)];
+        }
+        MPI_Sendrecv(send_down.data(),nx,MPI_DOUBLE,down,20,
+                     recv_up.data(),nx,MPI_DOUBLE,up,20,comm,MPI_STATUS_IGNORE);
+        MPI_Sendrecv(send_up.data(),nx,MPI_DOUBLE,up,21,
+                     recv_down.data(),nx,MPI_DOUBLE,down,21,comm,MPI_STATUS_IGNORE);
+        for (int i=1;i<=nx;++i) {
+            if (down!=MPI_PROC_NULL) v[at(i,0)]=recv_down[i-1];
+            if (up!=MPI_PROC_NULL) v[at(i,ny+1)]=recv_up[i-1];
+        }
+#else
         (void)v;
+#endif
     }
 };
 
@@ -150,6 +211,9 @@ struct Problem {
         double local_area=0;
         long long inside=0,outside=0,clipped_count=0;
         const double lap_factor=-4*(std::pow(std::sin(hx/2),2)*ix+std::pow(std::sin(hy/2),2)*iy);
+#ifdef _OPENMP
+#pragma omp parallel for collapse(2) schedule(static) reduction(+:local_area,inside,outside,clipped_count)
+#endif
         for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
             double x=ax+(d.i0+i-1)*hx, y=ay+(d.j0+j-1)*hy;
             bool clipped=false;
@@ -179,6 +243,9 @@ struct Problem {
     }
     void apply(std::vector<double> &u,std::vector<double> &v) {
         d.exchange(u);
+#ifdef _OPENMP
+#pragma omp parallel for collapse(2) schedule(static)
+#endif
         for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
             size_t k=d.at(i,j);
             v[k]=stencil(u,i,j);
@@ -187,6 +254,9 @@ struct Problem {
     void apply_with_dots(std::vector<double> &u,std::vector<double> &v,double &pap,double &pp) {
         d.exchange(u);
         double local_pap=0,local_pp=0;
+#ifdef _OPENMP
+#pragma omp parallel for collapse(2) schedule(static) reduction(+:local_pap,local_pp)
+#endif
         for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
             size_t k=d.at(i,j);
             double value=stencil(u,i,j);
@@ -207,6 +277,9 @@ Stats solve_forkjoin(Problem &a,std::vector<double> &u,std::ofstream *history) {
     std::fill(u.begin(),u.end(),0.0);
     std::vector<double> r=a.rhs,z(d.storage(),0),p(d.storage(),0),ap(d.storage(),0);
     double rho=0, bnorm2=0;
+#ifdef _OPENMP
+#pragma omp parallel for collapse(2) schedule(static) reduction(+:rho,bnorm2)
+#endif
     for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
         size_t k=d.at(i,j);
         z[k]=r[k]*a.inv_diag[k]; p[k]=z[k];
@@ -214,6 +287,9 @@ Stats solve_forkjoin(Problem &a,std::vector<double> &u,std::ofstream *history) {
     }
     double initial[2]={rho,bnorm2}; d.sum(initial,2); rho=initial[0]; bnorm2=initial[1];
     Stats s;
+#ifdef _OPENMP
+    s.threads=omp_get_max_threads();
+#endif
     double previous_energy=0;
     int max_iter=(a.o.m-1)*(a.o.n-1);
     if (a.o.max_iter>0) max_iter=std::min(max_iter,a.o.max_iter);
@@ -225,6 +301,9 @@ Stats solve_forkjoin(Problem &a,std::vector<double> &u,std::ofstream *history) {
         if (!(pap>0) || !std::isfinite(pap)) throw std::runtime_error("PCG breakdown: pAp is not positive");
         double alpha=rho/pap;
         double next_rho=0,rr=0,energy=0;
+#ifdef _OPENMP
+#pragma omp parallel for collapse(2) schedule(static) reduction(+:next_rho,rr,energy)
+#endif
         for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
             size_t k=d.at(i,j);
             u[k]+=alpha*p[k]; r[k]-=alpha*ap[k]; z[k]=r[k]*a.inv_diag[k];
@@ -239,10 +318,16 @@ Stats solve_forkjoin(Problem &a,std::vector<double> &u,std::ofstream *history) {
         if (history && d.rank==0) *history<<it<<','<<s.update<<','<<std::sqrt(a.weight*rr)<<','<<energy<<','<<restart<<'\n';
         if (restart) {
             // Restore the last accepted approximation, recompute its true residual.
+#ifdef _OPENMP
+#pragma omp parallel for collapse(2) schedule(static)
+#endif
             for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
                 size_t k=d.at(i,j); u[k]-=alpha*p[k];
             }
             a.apply(u,ap); rho=0;
+#ifdef _OPENMP
+#pragma omp parallel for collapse(2) schedule(static) reduction(+:rho)
+#endif
             for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
                 size_t k=d.at(i,j); r[k]=a.rhs[k]-ap[k]; z[k]=r[k]*a.inv_diag[k];
                 p[k]=z[k]; rho+=r[k]*z[k];
@@ -254,6 +339,9 @@ Stats solve_forkjoin(Problem &a,std::vector<double> &u,std::ofstream *history) {
         previous_energy=energy;
         if (s.update<a.o.tol || next_rho==0) { s.converged=true; break; }
         double beta=next_rho/rho;
+#ifdef _OPENMP
+#pragma omp parallel for collapse(2) schedule(static)
+#endif
         for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
             size_t k=d.at(i,j); p[k]=z[k]+beta*p[k];
         }
@@ -316,40 +404,77 @@ Stats solve_persistent(Problem &a,std::vector<double> &u,std::ofstream *history,
     int failure=0;
     const int max_iter=a.o.max_iter>0 ? std::min((a.o.m-1)*(a.o.n-1),a.o.max_iter)
                                      : (a.o.m-1)*(a.o.n-1);
+#ifdef _OPENMP
+#pragma omp parallel default(shared)
+#endif
     {
+#ifdef _OPENMP
+        const int tid=omp_get_thread_num(), team=omp_get_num_threads();
+#pragma omp single
+        { s.threads=team; }
+#else
         const int tid=0, team=1;
+#endif
         if (trace) trace->enter(tid,team);
+#ifdef _OPENMP
+#pragma omp for collapse(2) schedule(static) reduction(+:rho,bnorm2)
+#endif
         for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
             const size_t k=d.at(i,j);
             r[k]=a.rhs[k]; z[k]=r[k]*a.inv_diag[k]; p[k]=z[k];
             rho+=r[k]*z[k]; bnorm2+=r[k]*r[k];
         }
         // Only the OpenMP primary thread calls MPI (MPI_THREAD_FUNNELED).
+#ifdef _OPENMP
+#pragma omp master
+#endif
         {
             double sums[2]={rho,bnorm2}; d.sum(sums,2); rho=sums[0]; bnorm2=sums[1];
             if (rho==0) { s.converged=true; stop=true; }
         }
+#ifdef _OPENMP
+#pragma omp barrier
+#endif
         for (int it=1;it<=max_iter;++it) {
             if (stop || failure) break;
+#ifdef _OPENMP
+#pragma omp master
+#endif
             { pap=0; pp=0; d.exchange(p); }
+#ifdef _OPENMP
+#pragma omp barrier
+#pragma omp for collapse(2) schedule(static) reduction(+:pap,pp)
+#endif
             for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
                 const size_t k=d.at(i,j);
                 const double value=a.stencil(p,i,j);
                 ap[k]=value; pap+=p[k]*value; pp+=p[k]*p[k];
             }
+#ifdef _OPENMP
+#pragma omp master
+#endif
             {
                 double sums[2]={pap,pp}; d.sum(sums,2); pap=sums[0]; pp=sums[1];
                 if (!(pap>0) || !std::isfinite(pap)) failure=1;
                 else alpha=rho/pap;
                 next_rho=0; rr=0; energy=0;
             }
+#ifdef _OPENMP
+#pragma omp barrier
+#endif
             if (failure) break;
+#ifdef _OPENMP
+#pragma omp for collapse(2) schedule(static) reduction(+:next_rho,rr,energy)
+#endif
             for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
                 const size_t k=d.at(i,j);
                 u[k]+=alpha*p[k]; r[k]-=alpha*ap[k]; z[k]=r[k]*a.inv_diag[k];
                 next_rho+=r[k]*z[k]; rr+=r[k]*r[k];
                 energy-=0.5*(a.rhs[k]+r[k])*u[k];
             }
+#ifdef _OPENMP
+#pragma omp master
+#endif
             {
                 double sums[3]={next_rho,rr,energy}; d.sum(sums,3);
                 next_rho=sums[0]; rr=sums[1]; energy=sums[2]*a.weight;
@@ -363,22 +488,44 @@ Stats solve_persistent(Problem &a,std::vector<double> &u,std::ofstream *history,
                     else { beta=next_rho/rho; rho=next_rho; }
                 }
             }
+#ifdef _OPENMP
+#pragma omp barrier
+#endif
             if (stop) break;
             if (restart) {
+#ifdef _OPENMP
+#pragma omp for collapse(2) schedule(static)
+#endif
                 for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
                     const size_t k=d.at(i,j); u[k]-=alpha*p[k];
                 }
+#ifdef _OPENMP
+#pragma omp master
+#endif
                 { d.exchange(u); rho=0; }
+#ifdef _OPENMP
+#pragma omp barrier
+#pragma omp for collapse(2) schedule(static) reduction(+:rho)
+#endif
                 for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
                     const size_t k=d.at(i,j);
                     ap[k]=a.stencil(u,i,j); r[k]=a.rhs[k]-ap[k];
                     z[k]=r[k]*a.inv_diag[k]; p[k]=z[k]; rho+=r[k]*z[k];
                 }
+#ifdef _OPENMP
+#pragma omp master
+#endif
                 {
                     d.sum(&rho,1); ++s.restarts;
                     if (s.restarts>8) failure=2;
                 }
+#ifdef _OPENMP
+#pragma omp barrier
+#endif
             } else {
+#ifdef _OPENMP
+#pragma omp for collapse(2) schedule(static)
+#endif
                 for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
                     const size_t k=d.at(i,j); p[k]=z[k]+beta*p[k];
                 }
@@ -395,7 +542,15 @@ Stats solve_persistent(Problem &a,std::vector<double> &u,std::ofstream *history,
 Stats solve(Problem &a,std::vector<double> &u,std::ofstream *history,PlacementTrace *trace=NULL) {
     if (a.o.kernel=="forkjoin") {
         if (trace) {
+#ifdef _OPENMP
+#pragma omp parallel
+            {
+                const int tid=omp_get_thread_num();
+                trace->enter(tid,omp_get_num_threads()); trace->leave(tid);
+            }
+#else
             trace->enter(0,1); trace->leave(0);
+#endif
         }
         return solve_forkjoin(a,u,history);
     }
@@ -407,6 +562,9 @@ void verify(Problem &a,std::vector<double> &u,Stats &s) {
     std::vector<double> au(d.storage(),0);
     a.apply(u,au);
     double rr=0,bb=0,energy=0,checksum=0,error=0;
+#ifdef _OPENMP
+#pragma omp parallel for collapse(2) schedule(static) reduction(+:rr,bb,energy,checksum) reduction(max:error)
+#endif
     for (int i=1;i<=d.nx;++i) for (int j=1;j<=d.ny;++j) {
         size_t k=d.at(i,j); double r=a.rhs[k]-au[k];
         rr+=r*r; bb+=a.rhs[k]*a.rhs[k]; energy+=0.5*u[k]*au[k]-a.rhs[k]*u[k];
@@ -427,7 +585,11 @@ void write_solution(const std::string &path,Problem &a,const std::vector<double>
     int meta[4]={d.i0,d.j0,d.nx,d.ny};
     std::vector<int> metadata(4*d.size),counts(d.size),offsets(d.size);
     std::vector<double> all;
+#ifdef USE_MPI
+    MPI_Gather(meta,4,MPI_INT,metadata.data(),4,MPI_INT,0,d.comm);
+#else
     std::copy(meta,meta+4,metadata.begin());
+#endif
     if (d.rank==0) {
         for (int k=0;k<d.size;++k) {
             counts[k]=metadata[4*k+2]*metadata[4*k+3];
@@ -435,7 +597,11 @@ void write_solution(const std::string &path,Problem &a,const std::vector<double>
         }
         all.resize((a.o.m-1)*(a.o.n-1));
     }
+#ifdef USE_MPI
+    MPI_Gatherv(local.data(),int(local.size()),MPI_DOUBLE,all.data(),counts.data(),offsets.data(),MPI_DOUBLE,0,d.comm);
+#else
     all=local;
+#endif
     if (d.rank!=0) return;
     std::vector<double> grid(size_t(a.o.m+1)*(a.o.n+1),0);
     for (int k=0;k<d.size;++k) {
@@ -455,11 +621,30 @@ void write_solution(const std::string &path,Problem &a,const std::vector<double>
 
 int main(int argc,char **argv) {
     int rank=0;
+#ifdef USE_MPI
+    int provided=0;
+    MPI_Init_thread(&argc,&argv,MPI_THREAD_FUNNELED,&provided);
+    MPI_Comm_rank(MPI_COMM_WORLD,&rank);
+    if (provided<MPI_THREAD_FUNNELED) MPI_Abort(MPI_COMM_WORLD,2);
+#endif
     int status=0;
     try {
         Options o=parse(argc,argv);
+#ifdef _OPENMP
+        omp_set_dynamic(0);
+        int threads=omp_get_max_threads();
+#else
         int threads=1;
+#endif
+#if defined(USE_MPI) && defined(_OPENMP)
+        const char *mode="hybrid";
+#elif defined(USE_MPI)
+        const char *mode="mpi";
+#elif defined(_OPENMP)
+        const char *mode="omp";
+#else
         const char *mode="seq";
+#endif
         Domain d(o.m,o.n);
         const auto setup_start=std::chrono::steady_clock::now();
         Problem a(o,d);
@@ -512,9 +697,18 @@ int main(int argc,char **argv) {
             *out<<"]}\n";
         }
         status=s.converged?0:3;
+#ifdef USE_MPI
+        MPI_Comm_free(&d.comm);
+#endif
     } catch (const std::exception &e) {
         if (rank==0) std::cerr<<"Error: "<<e.what()<<'\n';
         status=2;
+#ifdef USE_MPI
+        MPI_Abort(MPI_COMM_WORLD,status);
+#endif
     }
+#ifdef USE_MPI
+    MPI_Finalize();
+#endif
     return status;
 }

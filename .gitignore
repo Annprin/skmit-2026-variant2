@@ -1,0 +1,10 @@
+bin/
+logs/
+__pycache__/
+*.pyc
+*.aux
+*.out
+*.log
+.DS_Store
+results/*/placements/
+*.host.json

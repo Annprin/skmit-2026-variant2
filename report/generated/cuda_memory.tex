@@ -1,0 +1,15 @@
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4.3pt}
+\caption{Занятая доля памяти одной карты, норма последнего шага, относительная невязка и модуль разности контрольных сумм с последовательной версией.}\label{tab:cuda-memory}
+\begin{tabular}{lrrrrr}\toprule
+Сетка & GPU & Память, \% & $\|\Delta u\|_E$ & $\|r\|/\|b\|$ & $|\Delta C|$ \\\midrule
+$800\times1200$ & 1 & \num{0.37} & \num{9.854e-09} & \num{8.564e-04} & \num{6.67e-16} \\
+$800\times1200$ & 2 & \num{0.18} & \num{9.854e-09} & \num{8.564e-04} & \num{6.67e-16} \\
+$1600\times2400$ & 1 & \num{1.45} & \num{9.979e-09} & \num{3.085e-03} & \num{2.92e-14} \\
+$1600\times2400$ & 2 & \num{0.73} & \num{9.979e-09} & \num{3.085e-03} & \num{2.92e-14} \\
+$12000\times19200$ & 1 & \num{86.39} & \num{2.027e-06} & \num{3.694e+02} & \num{8.66e-15} \\
+$12000\times19200$ & 2 & \num{43.21} & \num{2.027e-06} & \num{3.694e+02} & \num{8.66e-15} \\
+$16800\times27000$ & 2 & \num{85.05} & \num{1.489e-06} & \num{6.451e+02} & \num{3.64e-14} \\
+\bottomrule\end{tabular}
+\end{table}

@@ -1,0 +1,62 @@
+
+Fatbin elf code:
+================
+arch = sm_60
+code version = [1,7]
+producer = <unknown>
+host = linux
+compile_size = 64bit
+
+Resource usage:
+ Common:
+  GLOBAL:0
+
+Fatbin elf code:
+================
+arch = sm_60
+code version = [1,7]
+producer = <unknown>
+host = linux
+compile_size = 64bit
+
+Resource usage:
+ Common:
+  GLOBAL:0 CONSTANT[3]:272
+ Function _Z11finish_sumsILi5EEvPK6ValuesiPS0_:
+  REG:29 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:344 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z11finish_sumsILi3EEvPK6ValuesiPS0_:
+  REG:24 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:344 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z11finish_sumsILi2EEvPK6ValuesiPS0_:
+  REG:24 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:344 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z7initialILb1EEv4MeshP6Values:
+  REG:32 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:464 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z7initialILb0EEv4MeshP6Values:
+  REG:28 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:464 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z4edgeILb1EEvPdS0_iii:
+  REG:8 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:348 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z4edgeILb0EEvPdS0_iii:
+  REG:12 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:348 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z15verify_solution4MeshP6Values:
+  REG:30 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:464 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z14verify_stencil4Mesh:
+  REG:26 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:456 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z4undo4Meshd:
+  REG:14 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:464 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z9direction4Meshd:
+  REG:14 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:464 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z4step4MeshdP6Values:
+  REG:32 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:472 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z10apply_dots4MeshP6Values:
+  REG:32 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:464 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _Z12coefficients4Meshb:
+  REG:58 STACK:384 SHARED:0 LOCAL:0 CONSTANT[0]:457 CONSTANT[2]:92 TEXTURE:0 SURFACE:0 SAMPLER:0
+
+Fatbin ptx code:
+================
+arch = sm_60
+code version = [6,5]
+producer = <unknown>
+host = linux
+compile_size = 64bit
+compressed
+ptxasOptions =  --fmad false 

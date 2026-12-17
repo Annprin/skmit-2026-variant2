@@ -1,0 +1,38 @@
+{
+  "passed": true,
+  "measured": 19,
+  "small_cases": 6,
+  "cpu_control": 4,
+  "fields": [
+    {
+      "m": 81,
+      "n": 83,
+      "gpus": 1,
+      "max_difference": 2.7755575615628914e-16,
+      "direct_error": 9.004557218980115e-08
+    },
+    {
+      "m": 81,
+      "n": 83,
+      "gpus": 2,
+      "max_difference": 2.7755575615628914e-16,
+      "direct_error": 9.004557218980115e-08
+    },
+    {
+      "m": 80,
+      "n": 80,
+      "gpus": 1,
+      "max_difference": 6.938893903907228e-18,
+      "manufactured_error": 6.623648928782977e-07
+    },
+    {
+      "m": 80,
+      "n": 80,
+      "gpus": 2,
+      "max_difference": 6.938893903907228e-18,
+      "manufactured_error": 6.623648928782977e-07
+    }
+  ],
+  "max_checksum_diff": 3.643404141210303e-14,
+  "max_residual_diff": 2.1687867501896108e-07
+}

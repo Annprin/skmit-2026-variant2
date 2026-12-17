@@ -8,6 +8,9 @@ CXXFLAGS = -O3 -std=c++11 -Wall -Wextra -pedantic
 
 .PHONY: all clean
 all: bin/poisson_seq bin/poisson_omp bin/poisson_mpi bin/poisson_hybrid bin/affinity_probe
+ifneq ($(shell command -v $(NVCC) 2>/dev/null),)
+all: gpu
+endif
 
 bin:
 	mkdir -p bin

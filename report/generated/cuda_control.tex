@@ -1,0 +1,15 @@
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4.3pt}
+\caption{Контрольный и основной запуски на GPU. Указано полное время $T$ и время решателя $T_K$, с.}\label{tab:cuda-control}
+\begin{tabular}{lrrrrr}\toprule
+Сетка & GPU & $T_{\text{контр}}$ & $T_{\text{осн}}$ & $T_{K,\text{контр}}$ & $T_{K,\text{осн}}$ \\\midrule
+$800\times1200$ & 1 & \num{1.0021} & \num{0.4530} & \num{0.5671} & \num{0.2597} \\
+$800\times1200$ & 2 & \num{3.4136} & \num{0.5015} & \num{2.4112} & \num{0.2491} \\
+$1600\times2400$ & 1 & \num{2.2672} & \num{1.5694} & \num{1.9635} & \num{1.3503} \\
+$1600\times2400$ & 2 & \num{3.6581} & \num{1.1888} & \num{3.0005} & \num{0.9156} \\
+$12000\times19200$ & 1 & \num{5.4525} & \num{3.3810} & \num{3.3199} & \num{2.2619} \\
+$12000\times19200$ & 2 & \num{4.5064} & \num{1.9047} & \num{2.6687} & \num{1.1452} \\
+$16800\times27000$ & 2 & \num{4.0927} & \num{2.4057} & \num{1.6277} & \num{1.1695} \\
+\bottomrule\end{tabular}
+\end{table}

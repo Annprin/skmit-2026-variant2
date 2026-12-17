@@ -1,0 +1,41 @@
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4.3pt}
+\caption{Контрольная серия на c2, $800\times1200$, 727 итераций. Времена в секундах. База для $S$ и $E$ взята на c2.}\label{tab:smt-summary}
+\begin{tabular}{lrrrr}\toprule
+Программа & $T$ & $T_K$ & $S$ & $E$ \\\midrule
+Посл. & \num{123.5328} & \num{122.8249} & \num{1.000} & \num{1.000} \\
+OMP 20 & \num{7.1604} & \num{7.1020} & \num{17.252} & \num{0.863} \\
+MPI 20 & \num{7.3758} & \num{6.0503} & \num{16.748} & \num{0.837} \\
+MPI $20\!\times\!8$ & \num{7.1521} & \num{4.7770} & \num{17.272} & \num{0.108} \\
+\bottomrule\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\caption{Время вычислительных циклов на c2, с.}\label{tab:smt-cycles}
+\begin{tabular}{lrrrrrrr}\toprule
+Программа & Коэф. & Старт & $Ap$ & $u,r,z$ & $p$ & Контр. $Au$ & Нормы \\\midrule
+Посл. & \num{0.6029} & \num{0.0364} & \num{53.9207} & \num{62.2042} & \num{6.6541} & \num{0.0343} & \num{0.0539} \\
+OMP 20 & \num{0.0341} & \num{0.0023} & \num{3.3462} & \num{2.8387} & \num{0.9057} & \num{0.0043} & \num{0.0030} \\
+MPI 20 & \num{0.0229} & \num{0.0024} & \num{2.4206} & \num{3.0987} & \num{0.3501} & \num{0.0017} & \num{0.0026} \\
+MPI $20\!\times\!8$ & \num{0.0029} & \num{0.0319} & \num{0.9342} & \num{1.7302} & \num{1.4760} & \num{0.0113} & \num{0.0051} \\
+\bottomrule\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\caption{Время инициализации, коммуникаций и завершения на c2, с.}\label{tab:smt-mpi}
+\begin{tabular}{lrrrrr}\toprule
+Программа & Начало & Упак. & Слои & Суммы & Конец \\\midrule
+Посл. & \num{0.0217} & --- & --- & --- & \num{0.0045} \\
+OMP 20 & \num{0.0207} & --- & --- & --- & \num{0.0054} \\
+MPI 20 & \num{1.2375} & \num{0.0081} & \num{0.0563} & \num{0.1184} & \num{0.0563} \\
+MPI $20\!\times\!8$ & \num{2.2712} & \num{0.0046} & \num{0.0737} & \num{0.5507} & \num{0.0603} \\
+\bottomrule\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering\includegraphics[width=.95\textwidth]{cuda_smt.pdf}
+\caption{Контрольное сравнение на c2. При $20\times8$ эффективность рассчитана на 160 потоков.}
+\end{figure}
+На c2 последовательное решение заняло \num{123.533}~с, на c4 --- \num{12.092}~с. Поэтому сравнение между узлами не использовано для расчёта ускорения. По измерениям нельзя однозначно установить причину различия. На c2 переход от MPI к MPI+OpenMP изменил полное время с \num{7.376} до \num{7.152}~с. При восьми потоках на ядро ресурсы ядра остаются общими. Увеличение числа потоков в восемь раз не даёт пропорционального выигрыша.

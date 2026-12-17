@@ -2,8 +2,10 @@
 set -eo pipefail
 cd "$(dirname "$0")/.."
 source scripts/common.sh
-suite=${1:-all}
+suite=${1:-node}
 out=results/cuda
+if [[ $suite == shared ]]; then out=results/cuda_shared; fi
+if [[ $suite == smt ]]; then out=results/cuda_c2_control; fi
 mkdir -p "$out"
 export OMP_WAIT_POLICY=ACTIVE
 {
@@ -12,12 +14,13 @@ export OMP_WAIT_POLICY=ACTIVE
     lscpu
     mpirun --version
     nvcc --version
-    if [[ $suite != cpu ]]; then
+    if [[ $suite != cpu && $suite != smt ]]; then
         nvidia-smi --query-gpu=index,name,memory.total,memory.free,pci.bus_id --format=csv
         nvidia-smi topo -m
+        cuobjdump -res-usage bin/poisson_cuda > "$out/resources_sm60.txt"
     fi
     sha256sum src/*.hpp src/*.cpp bin/profile_*
-    if [[ $suite != cpu ]]; then sha256sum src/*.cu bin/poisson_cuda; fi
+    if [[ $suite != cpu && $suite != smt ]]; then sha256sum src/*.cu bin/poisson_cuda; fi
 } > "$out/$suite.environment.txt"
 
 measure() {
@@ -33,21 +36,23 @@ measure() {
     if [[ $mode == seq || $mode == omp ]]; then
         "${command[@]}"
     else
-        mpirun -np "$ranks" --map-by slot:PE=1 --bind-to core "${command[@]}"
+        local mapping=slot:PE=1
+        if [[ $mode == cuda && $suite != shared ]]; then mapping=ppr:1:socket; fi
+        mpirun -np "$ranks" --map-by "$mapping" --bind-to core "${command[@]}"
     fi
 }
 cpu_cases() {
     measure seq 1 1 "$@"
     measure omp 1 20 "$@"
     measure mpi 20 1 "$@"
-    measure hybrid 20 8 "$@"
+    if [[ $suite == smt ]]; then measure hybrid 20 8 "$@"; fi
 }
 gpu_cases() {
     measure cuda 1 1 "$@"
     measure cuda 2 1 "$@"
 }
 case "$suite" in
-    cpu|all)
+    cpu|node)
         measure seq 1 1 81 83 0
         measure seq 1 1 80 80 0 --manufactured --tol 1e-12
         cpu_cases 800 1200 0
@@ -55,10 +60,13 @@ case "$suite" in
         cpu_cases 16800 27000 16
         cpu_cases 1600 2400 0
         ;;
-    gpu|check) ;;
+    smt)
+        cpu_cases 800 1200 0
+        ;;
+    gpu|check|shared) ;;
     *) exit 2 ;;
 esac
-if [[ $suite != cpu ]]; then
+if [[ $suite != cpu && $suite != smt ]]; then
     gpu_cases 81 83 0
     gpu_cases 80 80 0 --manufactured --tol 1e-12
     gpu_cases 800 1200 0

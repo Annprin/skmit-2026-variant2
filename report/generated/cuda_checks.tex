@@ -1,0 +1,12 @@
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4.3pt}
+\caption{Проверочные расчёты на GPU с записью всего поля. Разность вычислена относительно последовательного решения.}\label{tab:cuda-checks}
+\begin{tabular}{lrrrrr}\toprule
+Сетка & GPU & $K$ & $T$, с & $\max |w_{GPU}-w_{seq}|$ & $\|b-Au\|/\|b\|$ \\\midrule
+$81\times83$ & 1 & 66 & \num{0.2550} & \num{2.776e-16} & \num{1.225e-05} \\
+$81\times83$ & 2 & 66 & \num{0.2912} & \num{2.776e-16} & \num{1.225e-05} \\
+$80\times80$ & 1 & 63 & \num{0.2388} & \num{6.939e-18} & \num{1.594e-05} \\
+$80\times80$ & 2 & 63 & \num{0.2869} & \num{6.939e-18} & \num{1.594e-05} \\
+\bottomrule\end{tabular}
+\end{table}

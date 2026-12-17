@@ -1,0 +1,11 @@
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4.3pt}
+\caption{Переход с одной карты на две. Последний столбец показывает время вызовов MPI для слоёв и глобальных редукций на двух картах.}\label{tab:cuda-scale}
+\begin{tabular}{lrrrrr}\toprule
+Сетка & $T_1$, с & $T_2$, с & $T_1/T_2$ & $E_{1\to2}$ & MPI, с \\\midrule
+$800\times1200$ & \num{0.4530} & \num{0.5015} & \num{0.903} & \num{0.452} & \num{0.0344} \\
+$1600\times2400$ & \num{1.5694} & \num{1.1888} & \num{1.320} & \num{0.660} & \num{0.0789} \\
+$12000\times19200$ & \num{3.3810} & \num{1.9047} & \num{1.775} & \num{0.888} & \num{0.0420} \\
+\bottomrule\end{tabular}
+\end{table}

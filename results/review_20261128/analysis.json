@@ -1,0 +1,278 @@
+{
+  "binding_cases": [
+    {
+      "m": 80,
+      "n": 80,
+      "threads": 16,
+      "cases": {
+        "legacy": {
+          "seconds": 0.205218563,
+          "iterations": 64,
+          "timings": [
+            0.205218563,
+            0.201435132,
+            0.201598044,
+            0.206886236,
+            0.202080557,
+            0.220352041,
+            0.207656339,
+            0.201816707,
+            0.206070796
+          ]
+        },
+        "bound_legacy": {
+          "seconds": 0.007569899,
+          "iterations": 64,
+          "timings": [
+            0.007641209,
+            0.007610066,
+            0.007569899,
+            0.007487752,
+            0.007574721,
+            0.007505446,
+            0.007561973,
+            0.007594189,
+            0.007530148
+          ]
+        },
+        "balanced": {
+          "seconds": 0.007558861,
+          "iterations": 64,
+          "timings": [
+            0.007511217,
+            0.007667759,
+            0.007590853,
+            0.007558861,
+            0.007642054,
+            0.007555304,
+            0.007553781,
+            0.007535406,
+            0.00765894
+          ]
+        }
+      },
+      "binding_gain": 27.10981520361104,
+      "balanced_gain": 1.0014602729167794
+    },
+    {
+      "m": 400,
+      "n": 600,
+      "threads": 16,
+      "cases": {
+        "legacy": {
+          "seconds": 1.467494789,
+          "iterations": 377,
+          "timings": [
+            1.555147362,
+            1.467494789,
+            1.469460425,
+            1.445344144,
+            0.176697445
+          ]
+        },
+        "bound_legacy": {
+          "seconds": 0.184137946,
+          "iterations": 377,
+          "timings": [
+            0.228690797,
+            0.183642751,
+            0.184137946,
+            0.185179204,
+            0.18238608
+          ]
+        },
+        "balanced": {
+          "seconds": 0.183225814,
+          "iterations": 377,
+          "timings": [
+            0.224343477,
+            0.182275316,
+            0.182422384,
+            0.190752754,
+            0.183225814
+          ]
+        }
+      },
+      "binding_gain": 7.969540341239606,
+      "balanced_gain": 1.0049781850061805
+    },
+    {
+      "m": 800,
+      "n": 1200,
+      "threads": 32,
+      "cases": {
+        "legacy": {
+          "seconds": 3.367950072,
+          "iterations": 727,
+          "timings": [
+            3.764130533,
+            3.282399665,
+            3.367950072
+          ]
+        },
+        "bound_legacy": {
+          "seconds": 2.574131965,
+          "iterations": 727,
+          "timings": [
+            2.728453011,
+            2.573371436,
+            2.574131965
+          ]
+        },
+        "balanced": {
+          "seconds": 0.814784797,
+          "iterations": 727,
+          "timings": [
+            0.832406617,
+            0.814784797,
+            0.811581643
+          ]
+        }
+      },
+      "binding_gain": 1.308382832657144,
+      "balanced_gain": 3.159278345003288
+    }
+  ],
+  "kernel_cases": [
+    {
+      "m": 80,
+      "n": 80,
+      "threads": 4,
+      "forkjoin_seconds": 0.00339941,
+      "persistent_seconds": 0.003179491,
+      "ratio_forkjoin_persistent": 1.0691679894674966
+    },
+    {
+      "m": 80,
+      "n": 80,
+      "threads": 16,
+      "forkjoin_seconds": 0.00778406,
+      "persistent_seconds": 0.007749806,
+      "ratio_forkjoin_persistent": 1.0044199816098622
+    },
+    {
+      "m": 400,
+      "n": 600,
+      "threads": 8,
+      "forkjoin_seconds": 0.258762203,
+      "persistent_seconds": 0.258597577,
+      "ratio_forkjoin_persistent": 1.0006366107598912
+    },
+    {
+      "m": 400,
+      "n": 600,
+      "threads": 16,
+      "forkjoin_seconds": 0.192142984,
+      "persistent_seconds": 0.245429433,
+      "ratio_forkjoin_persistent": 0.7828848465782831
+    },
+    {
+      "m": 800,
+      "n": 1200,
+      "threads": 16,
+      "forkjoin_seconds": 1.03731572,
+      "persistent_seconds": 1.019127207,
+      "ratio_forkjoin_persistent": 1.01784714692638
+    },
+    {
+      "m": 800,
+      "n": 1200,
+      "threads": 32,
+      "forkjoin_seconds": 0.883178045,
+      "persistent_seconds": 0.882548525,
+      "ratio_forkjoin_persistent": 1.000713297889201
+    }
+  ],
+  "spin_cases": [
+    {
+      "m": 80,
+      "n": 80,
+      "threads": 16,
+      "seconds": {
+        "0": 0.011351368,
+        "1000": 0.009702099,
+        "300000": 0.007787806
+      }
+    },
+    {
+      "m": 400,
+      "n": 600,
+      "threads": 16,
+      "seconds": {
+        "0": 0.213685346,
+        "1000": 0.209798308,
+        "300000": 0.196919997
+      }
+    },
+    {
+      "m": 800,
+      "n": 1200,
+      "threads": 32,
+      "seconds": {
+        "0": 0.992758229,
+        "1000": 0.989759467,
+        "300000": 0.885067823
+      }
+    }
+  ],
+  "placement": [
+    {
+      "policy": "legacy",
+      "threads": 16,
+      "allowed_per_thread_min": 16,
+      "allowed_per_thread_max": 16,
+      "max_threads_per_core_at_start": 2,
+      "max_allowed_smt_per_core": 1,
+      "migrations_observed": 11
+    },
+    {
+      "policy": "legacy",
+      "threads": 32,
+      "allowed_per_thread_min": 32,
+      "allowed_per_thread_max": 32,
+      "max_threads_per_core_at_start": 8,
+      "max_allowed_smt_per_core": 8,
+      "migrations_observed": 20
+    },
+    {
+      "policy": "bound_legacy",
+      "threads": 16,
+      "allowed_per_thread_min": 1,
+      "allowed_per_thread_max": 1,
+      "max_threads_per_core_at_start": 1,
+      "max_allowed_smt_per_core": 1,
+      "migrations_observed": 0
+    },
+    {
+      "policy": "bound_legacy",
+      "threads": 32,
+      "allowed_per_thread_min": 1,
+      "allowed_per_thread_max": 1,
+      "max_threads_per_core_at_start": 8,
+      "max_allowed_smt_per_core": 8,
+      "migrations_observed": 0
+    },
+    {
+      "policy": "balanced",
+      "threads": 16,
+      "allowed_per_thread_min": 1,
+      "allowed_per_thread_max": 1,
+      "max_threads_per_core_at_start": 1,
+      "max_allowed_smt_per_core": 1,
+      "migrations_observed": 0
+    },
+    {
+      "policy": "balanced",
+      "threads": 32,
+      "allowed_per_thread_min": 1,
+      "allowed_per_thread_max": 1,
+      "max_threads_per_core_at_start": 2,
+      "max_allowed_smt_per_core": 2,
+      "migrations_observed": 0
+    }
+  ],
+  "kernel_checks_passed": true,
+  "kernel_check_count": 54,
+  "date_moscow": "2026-11-28",
+  "source_sha256": "efcfa3bfdf145b6aabe0e4d33b21830b9a1c4ad907dd8c58928bf8ae19632863"
+}
